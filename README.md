@@ -1,3 +1,5 @@
+![Project Logo](assets/logo.png)
+
 ## Email Classifier
 An ML-powered, REST API for **Email subject classification and categorization**, built with:
 
