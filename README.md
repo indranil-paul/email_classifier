@@ -32,10 +32,25 @@
 - **Automated Testing:** Integration test suite built with `pytest` and FastAPI `TestClient`.
 
 ---
-
 ## System Architecture
 
 ![Email Classifier Detailed System Architecture](assets/system_architecture.png)
+
+## Use Case Diagram
+
+![Use Case Diagram](assets/class_diagram.png)
+
+## Class & Data Model Diagram
+
+![Class Diagram](assets/use_case_diagram.png)
+
+## Module & Dependency Graph
+
+![Class Diagram](assets/module_and_dependency_graph.png)
+
+## Architecture Evoluition Diagram 
+
+![Class Diagram](assets/architecture_evolution_diagram.png)
 
 <details>
 <summary><strong>Deep-Dive Segment Diagrams (Click to Expand)</strong></summary>
