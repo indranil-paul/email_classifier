@@ -32,25 +32,10 @@
 - **Automated Testing:** Integration test suite built with `pytest` and FastAPI `TestClient`.
 
 ---
+
 ## System Architecture
 
 ![Email Classifier Detailed System Architecture](assets/system_architecture.png)
-
-## Use Case Diagram
-
-![Use Case Diagram](assets/class_diagram.png)
-
-## Class & Data Model Diagram
-
-![Class Diagram](assets/use_case_diagram.png)
-
-## Module & Dependency Graph
-
-![Class Diagram](assets/module_and_dependency_graph.png)
-
-## Architecture Evoluition Diagram 
-
-![Class Diagram](assets/architecture_evolution_diagram.png)
 
 <details>
 <summary><strong>Deep-Dive Segment Diagrams (Click to Expand)</strong></summary>
@@ -75,6 +60,46 @@ Decouples offline batch training from online serving via three persisted artifac
 Handles request validation via Pydantic, short-circuits junk subjects, executes ML inference for clean inputs, persists `PredictionLog` entries to SQLite, and serves `/logs` and `/metrics`.
 
 ![Online FastAPI Inference Service](assets/api.png)
+
+---
+
+### 4. Inference & Junk-Filter Decision Workflow (`POST /api/v1/classify`)
+Traces every validation, regex/keyword guardrail, ML inference, and fallback branch inside `classify_emails()`.
+
+![Inference Decision Workflow](assets/inference_decision_workflow.png)
+
+</details>
+
+<details>
+<summary><strong>Design, UML & Evolution Diagrams (Click to Expand)</strong></summary>
+
+<br />
+
+### Use Case Diagram
+Maps the actors (`API Client`, `ML Engineer`, `Pytest`) and their interactions with the classification, logging, metrics, and training pipelines.
+
+![Use Case Diagram](assets/use_case_diagram.png)
+
+---
+
+### Class & Data Model Diagram
+Illustrates Pydantic DTOs (`Email`, `EmailResponse`), the SQLAlchemy ORM entity (`PredictionLog`), and core service classes.
+
+![Class & Data Model Diagram](assets/class_diagram.png)
+
+---
+
+### Module & Dependency Graph
+Shows the layered import structure across `app/api`, `app/services`, `app/db`, `app/models`, and `app/shared`.
+
+![Module & Dependency Graph](assets/module_and_dependency_graph.png)
+
+---
+
+### Architecture Evolution Diagram (Current POC → Production Target)
+Outlines the roadmap from the local POC to a horizontally scaled, production-ready architecture with ONNX/singleton model loading, Redis caching, message queues, and PostgreSQL.
+
+![Architecture Evolution Diagram](assets/architecture_evolution_diagram.png)
 
 </details>
 
@@ -105,7 +130,17 @@ Handles request validation via Pydantic, short-circuits junk subjects, executes 
 │   │   └── redis.py                    # Scaffold for future Redis caching & rate limiting
 │   ├── main.py                         # FastAPI app factory, CORS, & /api/v1 router
 │   └── run.py                          # Uvicorn entrypoint with signal handlers
-├── assets/                             # Logo and architecture diagrams
+├── assets/
+│   ├── logo.png                        # Project logo
+│   ├── system_architecture.png         # High-level system architecture
+│   ├── etl.png                         # Segment 1: Offline training & ETL pipeline
+│   ├── ml.png                          # Segment 2: Model artifacts lifecycle
+│   ├── api.png                         # Segment 3: Online FastAPI inference service
+│   ├── inference_decision_workflow.png # Detailed junk-filter & classification flow
+│   ├── use_case_diagram.png            # UML use case diagram
+│   ├── class_diagram.png               # UML class & data model diagram
+│   ├── module_and_dependency_graph.png # Module import & dependency graph
+│   └── architecture_evolution_diagram.png # POC vs. production-ready roadmap
 ├── output/
 │   ├── category_encoder.pkl            # Persisted LabelEncoder
 │   ├── email_classifier.joblib         # Persisted LogisticRegression model
@@ -204,4 +239,15 @@ curl -X GET "http://localhost:8000/api/v1/logs"
 ### Example: Fetch Model Evaluation Metrics
 
 ```bash
-curl -X GET "
+curl -X GET "http://localhost:8000/api/v1/metrics"
+```
+
+---
+
+## Roadmap & Production Enhancements
+
+- [ ] **Startup Singleton Loading:** Move `LaBSE` and `LogisticRegression` loading into FastAPI `lifespan` (`app.state`) to eliminate per-request model reload overhead.
+- [ ] **Redis Caching & Rate Limiting:** Implement `app/utils/redis.py` to cache normalized subject predictions and enforce per-client rate limits.
+- [ ] **Confidence Thresholding:** Use `predict_proba()` to route low-confidence predictions to `Uncategorized` for human-in-the-loop review.
+- [ ] **Stratified Splits & Cross-Validation:** Add `stratify=y` during training splits and support larger labeled datasets.
+- [ ] **Production Storage:** Migrate audit logs from SQLite to PostgreSQL with asynchronous background ingestion.
